@@ -15,6 +15,8 @@
 
 `docker compose up --build` runs the whole thing locally in one command.
 
+![The tradejournal dashboard signed in as the demo user: realized PnL, win rate and exposure cards, a chart of exposure by instrument, and the positions table](docs/dashboard.png)
+
 ---
 
 ## Contents

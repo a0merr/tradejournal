@@ -47,14 +47,17 @@ ins AS (
     ) AS v(symbol, exchange, side, type, qty)
     JOIN instruments i ON i.symbol = v.symbol AND i.exchange = v.exchange
     WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.account_id = acct.id)
-    RETURNING id, quantity
+    RETURNING id, instrument_id, side, quantity
 )
+-- Matched on symbol and side, never on insert order: the join above doesn't guarantee one,
+-- and numbering the rows once swapped the BTC prices and turned the demo's win into a loss.
 INSERT INTO fills (order_id, quantity, price, fee, filled_at)
-SELECT ins.id, ins.quantity,
-       CASE WHEN row_number() OVER (ORDER BY ins.id) = 1 THEN 61000.00
-            WHEN row_number() OVER (ORDER BY ins.id) = 2 THEN 63500.00
-            WHEN row_number() OVER (ORDER BY ins.id) = 3 THEN 2450.00
-            ELSE 189.50 END,
-       1.25,
-       now() - (row_number() OVER (ORDER BY ins.id) || ' hours')::interval
-FROM ins;
+SELECT ins.id, ins.quantity, v.price, 1.25, now() - v.age
+FROM ins
+JOIN instruments i ON i.id = ins.instrument_id
+JOIN (VALUES
+    ('BTC-USD', 'BUY',  61000.00, interval '4 hours'),
+    ('BTC-USD', 'SELL', 63500.00, interval '3 hours'),
+    ('ETH-USD', 'BUY',   2450.00, interval '2 hours'),
+    ('AAPL',    'BUY',    189.50, interval '1 hour')
+) AS v(symbol, side, price, age) ON v.symbol = i.symbol AND v.side = ins.side;
