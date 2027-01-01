@@ -56,6 +56,9 @@ class DemoSeedIT extends AbstractPostgresIT {
 
         assertThat(positions).isNotEmpty();
         assertThat(positions).allSatisfy(p -> assertThat(p.fillCount()).isPositive());
+        // Each price must land on its own order: BTC is bought at 61,000 and sold at 63,500.
+        assertThat(positions).filteredOn(p -> p.symbol().equals("BTC-USD")).singleElement()
+                .satisfies(p -> assertThat(p.avgEntryPrice()).isEqualByComparingTo("61000"));
     }
 
     @Test
